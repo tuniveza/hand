@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>hand</title>
+<style>
+  :root {
+    --bg: #161616; --panel: #1b1614; --line: #2e150c; --text: #ff4518; --accent: #ffb400;
+    --ember: #ff6600; --dim: #8e3c1a; --glow: #fff0d6; --error: #ff1f4b; --sel: #5a2214;
+    --status: #ffa66b; --cur: #24120b;
+  }
+  * { box-sizing: border-box; }
+  html { scrollbar-color: var(--dim) var(--panel); }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font: 15px/1.5 "JetBrains Mono", "Fira Code", ui-monospace, monospace; }
+  body { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden; }
+  header { display: flex; align-items: center; gap: 14px; padding: 10px 18px;
+    background: var(--panel); border-bottom: 1px solid var(--line); }
+  h1 { margin: 0; font-size: 18px; color: var(--ember); letter-spacing: .04em; white-space: nowrap; }
+  .badge, header button, header select { white-space: nowrap; }
+  h1 span { color: var(--dim); font-weight: normal; }
+  .grow { flex: 1; }
+  .badge { padding: 2px 10px; border: 1px solid var(--dim); border-radius: 99px; color: var(--status); }
+  .badge b { color: var(--accent); }
+  select, button, input { font: inherit; color: var(--glow); background: #231512; border: 1px solid var(--dim);
+    border-radius: 8px; padding: 5px 12px; }
+  button { cursor: pointer; color: var(--status); }
+  button:hover, button:focus-visible { border-color: var(--ember); color: var(--glow); outline: none; }
+  button.go { background: var(--ember); color: #161616; border-color: var(--ember); font-weight: bold; }
+  button.go:hover { background: var(--accent); border-color: var(--accent); color: #161616; }
+  button.stop { border-color: var(--error); color: var(--error); }
+  button:disabled { opacity: .35; cursor: default; }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 14px; padding: 14px 18px; min-height: 0; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; min-height: 0;
+    display: flex; flex-direction: column; }
+  .card h2 { margin: 0; padding: 8px 14px; font-size: 13px; color: var(--dim); text-transform: uppercase;
+    letter-spacing: .12em; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; }
+  .editor { position: relative; flex: 1; display: flex; overflow: hidden; }
+  .nums { padding: 10px 8px 60px 14px; color: var(--dim); text-align: right; user-select: none;
+    white-space: pre; overflow: hidden; }
+  .nums .on { color: var(--accent); }
+  .nums .bad { color: var(--error); }
+  textarea { flex: 1; resize: none; border: 0; outline: none; background: transparent; color: var(--glow);
+    font: inherit; padding: 10px 14px 10px 6px; caret-color: var(--accent); white-space: pre; overflow: auto;
+    tab-size: 2; }
+  textarea::selection { background: var(--sel); }
+  .problem { padding: 6px 14px; color: var(--error); min-height: 2.2em; border-top: 1px solid var(--line); }
+  .problem.ok { color: var(--dim); }
+  aside { display: flex; flex-direction: column; gap: 14px; min-height: 0; overflow-y: auto; }
+  aside > .card { flex: none; }
+  aside > .card:last-child { flex: 1 0 140px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 14px; }
+  .parts button { padding: 3px 10px; font-size: 13px; }
+  .clip { padding: 10px 14px; color: var(--glow); white-space: pre-wrap; word-break: break-word;
+    max-height: 5.5em; overflow: auto; }
+  .clip:empty::before { content: "empty"; color: var(--dim); }
+  .log { flex: 1; overflow: auto; padding: 8px 14px; font-size: 13px; }
+  .log div { white-space: pre-wrap; }
+  .log .step { color: var(--text); } .log .note { color: var(--dim); }
+  .log .done { color: var(--accent); } .log .error { color: var(--error); }
+  footer { padding: 6px 18px; color: var(--dim); font-size: 13px; border-top: 1px solid var(--line);
+    background: var(--panel); display: flex; gap: 18px; flex-wrap: wrap; }
+  footer b { color: var(--accent); font-weight: normal; }
+  dialog { background: var(--panel); color: var(--text); border: 1px solid var(--ember); border-radius: 14px;
+    padding: 18px 24px; max-width: 760px; width: 90vw; }
+  dialog::backdrop { background: #000a; }
+  dialog table { border-collapse: collapse; width: 100%; }
+  dialog td { padding: 3px 10px; border-bottom: 1px solid var(--line); }
+  dialog td:first-child { color: var(--glow); white-space: nowrap; }
+  dialog td:last-child { color: var(--status); }
+  dialog h3 { margin: 0 0 10px; color: var(--accent); }
+  @media (max-width: 1000px) {
+    h1 span, .badge.ptr { display: none; }
+    main { grid-template-columns: minmax(0, 1fr) 300px; gap: 10px; padding: 10px; }
+    header { padding: 8px 10px; gap: 8px; }
+    .row { padding: 8px 10px; gap: 6px; }
+    footer { padding: 4px 10px; gap: 12px; }
+  }
+  @media (max-height: 560px) { footer { display: none; } }
+  @media (max-width: 720px) {
+    body { overflow-y: auto; grid-template-rows: auto auto auto; }
+    main { grid-template-columns: minmax(0, 1fr); }
+    main > .card { height: max(260px, 60vh); }
+    aside { overflow: visible; }
+    .badge { display: none; }
+    header { flex-wrap: wrap; }
+  }
+  .count { position: fixed; inset: 0; display: none; place-items: center; background: #000c;
+    color: var(--accent); font-size: 28px; text-align: center; }
+  .count.on { display: grid; }
+</style>
+</head>
+<body>
+<header>
+  <h1>✋ hand <span>· mouse and keyboard</span></h1>
+  <select id="scripts" title="Your scripts"></select>
+  <button id="new" title="Make a new script">New</button>
+  <div class="grow"></div>
+  <div class="badge">drives the <b id="target">desktop</b></div>
+  <div class="badge ptr">pointer <b id="ptr">–</b></div>
+  <button id="helpBtn">Help</button>
+</header>
+<main>
+  <section class="card">
+    <h2><span id="fname">script</span><span id="saved">saved</span></h2>
+    <div class="editor"><div class="nums" id="nums"></div><textarea id="ed" spellcheck="false" autofocus></textarea></div>
+    <div class="problem ok" id="problem">Every line is a step you can run.</div>
+  </section>
+  <aside>
+    <section class="card">
+      <h2>Run</h2>
+      <div class="row">
+        <button class="go" id="runAll" title="Ctrl + Enter">Run all</button>
+        <button id="runLine" title="Alt + Enter">Run this line</button>
+        <button class="stop" id="stop" title="Esc" disabled>Stop</button>
+        <button id="pick" title="Alt + P">Pick a spot</button>
+      </div>
+    </section>
+    <section class="card">
+      <h2>Add a step</h2>
+      <div class="row parts" id="parts"></div>
+    </section>
+    <section class="card">
+      <h2>Clipboard <button id="clipBtn" style="padding:0 8px;font-size:12px">refresh</button></h2>
+      <div class="clip" id="clip"></div>
+    </section>
+    <section class="card">
+      <h2>Log <button id="clearLog" style="padding:0 8px;font-size:12px">clear</button></h2>
+      <div class="log" id="log"></div>
+    </section>
+  </aside>
+</main>
+<footer>
+  <span><b>Ctrl + Enter</b> run all</span><span><b>Alt + Enter</b> run this line</span>
+  <span><b>Esc</b> stop</span><span><b>Alt + P</b> pick a spot</span><span><b>Ctrl + S</b> save</span>
+  <span><b>Alt + H</b> help</span>
+</footer>
+<dialog id="help"><h3>Steps you can write, one per line</h3><table id="helpTable"></table>
+  <p style="color:var(--dim)">“desktop” drives your real mouse and keyboard. “browser” drives a Puppeteer Chromium.
+  Elements (like <span style="color:var(--glow)">#search</span> or <span style="color:var(--glow)">button.save</span>) work in the browser.</p>
+  <form method="dialog" style="text-align:right"><button class="go">Close</button></form></dialog>
+<div class="count" id="count"></div>
+<script>
+const TOKEN = '__TOKEN__';
+const $ = (id) => document.getElementById(id);
+const api = (p, body) => fetch(p, {
+  method: body ? 'POST' : 'GET',
+  headers: { 'x-hand-token': TOKEN, 'content-type': 'application/json' },
+  body: body ? JSON.stringify(body) : undefined,
+}).then((r) => r.json());
+
+const PARTS = [
+  ['Move', 'move 400 300'], ['Click', 'click'], ['Right-click', 'click right'], ['Double', 'double'],
+  ['Drag', 'drag 100 100 to 300 200'], ['Scroll', 'scroll down 3'], ['Type', 'type Hello'],
+  ['Keys', 'key ctrl+a'], ['Copy', 'copy'], ['Cut', 'cut'], ['Paste', 'paste'], ['Set clipboard', 'clip text'],
+  ['Wait', 'wait 500'], ['Repeat', 'repeat 3\n  click\nend'], ['Desktop', 'desktop'], ['Browser', 'browser'],
+  ['Open page', 'open example.com'], ['Click element', 'click #id'], ['Wait for element', 'wait #id'],
+];
+
+const ed = $('ed');
+let problemLine = null, saveTimer = null, busy = false;
+
+function curLine() { return ed.value.slice(0, ed.selectionStart).split('\n').length; }
+function paintNums() {
+  const n = ed.value.split('\n').length, c = curLine();
+  let s = '';
+  for (let i = 1; i <= n; i++) s += `<span class="${i === c ? 'on' : ''}${i === problemLine ? ' bad' : ''}">${i}</span>\n`;
+  $('nums').innerHTML = s;
+  $('nums').scrollTop = ed.scrollTop;
+}
+function showProblem(p) {
+  problemLine = p ? p.line : null;
+  $('problem').textContent = p ? p.message : 'Every line is a step you can run.';
+  $('problem').className = 'problem' + (p ? '' : ' ok');
+  paintNums();
+}
+function save() {
+  clearTimeout(saveTimer);
+  $('saved').textContent = 'saving…';
+  return api('/api/save', { text: ed.value }).then((r) => { $('saved').textContent = 'saved'; showProblem(r.problem); });
+}
+ed.addEventListener('input', () => { $('saved').textContent = 'changed'; paintNums(); clearTimeout(saveTimer); saveTimer = setTimeout(save, 400); });
+ed.addEventListener('keyup', paintNums); ed.addEventListener('click', paintNums);
+ed.addEventListener('scroll', () => ($('nums').scrollTop = ed.scrollTop));
+
+function insertLine(text) {
+  const v = ed.value, pos = ed.selectionStart;
+  const end = v.indexOf('\n', pos) === -1 ? v.length : v.indexOf('\n', pos);
+  const lineText = v.slice(v.lastIndexOf('\n', pos - 1) + 1, end);
+  const add = (lineText.trim() === '' ? '' : '\n') + text;
+  const at = lineText.trim() === '' ? v.lastIndexOf('\n', pos - 1) + 1 : end;
+  ed.value = v.slice(0, at) + add + v.slice(lineText.trim() === '' ? end : at);
+  const caret = at + add.length;
+  ed.focus(); ed.setSelectionRange(caret, caret);
+  ed.dispatchEvent(new Event('input'));
+}
+
+function log(text, kind = 'note') {
+  const d = document.createElement('div');
+  d.className = kind; d.textContent = text;
+  $('log').append(d);
+  while ($('log').children.length > 400) $('log').firstChild.remove();
+  $('log').scrollTop = $('log').scrollHeight;
+}
+function setBusy(b) {
+  busy = b;
+  $('stop').disabled = !b; $('runAll').disabled = b; $('runLine').disabled = b; $('pick').disabled = b;
+}
+async function run(text, what) {
+  await save();
+  const r = await api('/api/run', { text, what });
+  if (r.problem) showProblem(r.problem);
+  if (r.error) log(r.error, 'error');
+}
+function runLine() {
+  const n = curLine(), line = ed.value.split('\n')[n - 1].trim();
+  if (!line || line.startsWith('#')) return log(`Line ${n} is a note, not a step.`);
+  if (/^(repeat|end)\b/.test(line)) return log('“repeat” and “end” only run with Run all.');
+  run(ed.value.split('\n').map((l, i) => (i === n - 1 ? l : '')).join('\n'), `line ${n}`);
+}
+function pick() {
+  if (!state.desktop) return log('Picking a spot needs a desktop (Hyprland or X11).', 'error');
+  let left = 3;
+  const c = $('count');
+  c.classList.add('on');
+  const tick = async () => {
+    if (left > 0) { c.innerHTML = `Put the pointer on the spot<br><b style="font-size:64px">${left}</b><br><small style="color:var(--dim)">Esc cancels</small>`; left--; pick.t = setTimeout(tick, 1000); return; }
+    c.classList.remove('on');
+    const p = await api('/api/pointer');
+    if (p.error) return log(p.error, 'error');
+    insertLine(`move ${p.x} ${p.y}`);
+    log(`Added “move ${p.x} ${p.y}”.`);
+  };
+  tick();
+}
+
+let state = {};
+async function load(s) {
+  state = s || (await api('/api/state'));
+  ed.value = state.text.replace(/\n$/, '');
+  $('fname').textContent = state.name;
+  $('target').textContent = state.target;
+  $('clip').textContent = state.clip;
+  setBusy(state.busy);
+  ed.setSelectionRange(0, 0); ed.scrollTop = 0;
+  $('scripts').innerHTML = [...new Set([...state.scripts, state.name.replace(/\.hand$/, '')])]
+    .map((n) => `<option ${n + '.hand' === state.name ? 'selected' : ''}>${n.replace(/[<&]/g, '')}</option>`).join('');
+  $('helpTable').innerHTML = state.help.map(([a, b]) => `<tr><td></td><td></td></tr>`).join('');
+  [...$('helpTable').rows].forEach((r, i) => { r.cells[0].textContent = state.help[i][0]; r.cells[1].textContent = state.help[i][1]; });
+  save();
+}
+
+$('parts').append(...PARTS.map(([label, text]) => {
+  const b = document.createElement('button');
+  b.textContent = label; b.title = text;
+  b.onclick = () => insertLine(text);
+  return b;
+}));
+$('runAll').onclick = () => run(ed.value, 'every step');
+$('runLine').onclick = runLine;
+$('stop').onclick = () => api('/api/stop', {});
+$('pick').onclick = pick;
+$('helpBtn').onclick = () => $('help').showModal();
+$('clearLog').onclick = () => ($('log').innerHTML = '');
+$('clipBtn').onclick = async () => ($('clip').textContent = (await api('/api/clip')).clip);
+$('scripts').onchange = async () => { await save(); load(await api('/api/open', { name: $('scripts').value })); };
+$('new').onclick = () => {
+  const box = document.createElement('input');
+  box.placeholder = 'name, then Enter';
+  $('new').replaceWith(box); box.focus();
+  const done = async (ok) => {
+    box.replaceWith($('new') || newBtn);
+    if (ok && box.value.trim()) { await save(); load(await api('/api/open', { name: box.value.trim().replace(/[^\w .-]/g, '') })); }
+  };
+  box.onkeydown = (e) => { if (e.key === 'Enter') done(true); if (e.key === 'Escape') done(false); };
+  box.onblur = () => done(false);
+};
+const newBtn = $('new');
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { if ($('count').classList.contains('on')) { clearTimeout(pick.t); $('count').classList.remove('on'); log('Picking cancelled.'); } else if (busy) api('/api/stop', {}); }
+  else if (e.key === 'Enter' && e.ctrlKey) { e.preventDefault(); if (!busy) run(ed.value, 'every step'); }
+  else if (e.key === 'Enter' && e.altKey) { e.preventDefault(); if (!busy) runLine(); }
+  else if (e.key.toLowerCase() === 's' && e.ctrlKey) { e.preventDefault(); save(); }
+  else if (e.key.toLowerCase() === 'p' && e.altKey) { e.preventDefault(); if (!busy) pick(); }
+  else if (e.key.toLowerCase() === 'h' && e.altKey) { e.preventDefault(); $('help').showModal(); }
+});
+
+const ev = new EventSource('/api/events?t=' + TOKEN);
+ev.onmessage = (m) => {
+  const d = JSON.parse(m.data);
+  if (d.type === 'log') { log(d.text, d.kind); if (d.target) $('target').textContent = d.target; }
+  if (d.type === 'busy') { setBusy(d.busy); if (d.clip !== undefined) $('clip').textContent = d.clip; if (d.target) $('target').textContent = d.target; }
+};
+setInterval(async () => { if (!state.desktop) return; const p = await api('/api/pointer'); if (!p.error) $('ptr').textContent = `${p.x}, ${p.y}`; }, 700);
+load();
+</script>
+</body>
+</html>

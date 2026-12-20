@@ -1,0 +1,24 @@
+{
+  "name": "hand",
+  "version": "1.0.0",
+  "description": "Automated mouse and keyboard for the desktop and Puppeteer, with a terminal screen and a window",
+  "main": "src/index.js",
+  "scripts": {
+    "test": "node --test test/",
+    "tui": "node bin/hand.js tui",
+    "gui": "node bin/hand.js gui"
+  },
+  "type": "module",
+  "dependencies": {
+    "ink": "^8.0.0",
+    "puppeteer-core": "^26.3.0",
+    "react": "^19.3.1"
+  },
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "bin": {
+    "hand": "bin/hand.js"
+  },
+  "license": "MIT"
+}
